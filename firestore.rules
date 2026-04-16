@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - name: string (required)
+    //   - role: string (required, ['admin', 'referee'])
+    //
+    // Collection: teams
+    // Document ID: {teamId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - logoUrl: string (optional)
+    //   - points, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference: number
+    //
+    // Collection: players
+    // Document ID: {playerId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - teamId: string (required)
+    //   - goalsCount: number
+    //
+    // Collection: matches
+    // Document ID: {matchId}
+    // Fields:
+    //   - id: string (required)
+    //   - homeTeamId: string (required)
+    //   - awayTeamId: string (required)
+    //   - date: string (required, ISO 8601)
+    //   - status: string (required, ['upcoming', 'pending', 'completed'])
+    //   - homeScore: number (optional)
+    //   - awayScore: number (optional)
+    //   - refereeId: string (optional)
+    //
+    // Collection: submissions
+    // Document ID: {submissionId}
+    // Fields:
+    //   - matchId: string (required)
+    //   - refereeId: string (required)
+    //   - homeScore: number (required)
+    //   - awayScore: number (required)
+    //   - scorers: list of {playerId, goals}
+    //   - status: string (required, ['pending', 'approved', 'rejected'])
+    //   - timestamp: string (required, ISO 8601)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "gusmata722@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isReferee() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'referee';
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Validation Functions
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.role in ['admin', 'referee'];
+    }
+
+    function isValidTeam(data) {
+      return data.id is string && data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.points is number && data.played is number && data.won is number &&
+             data.drawn is number && data.lost is number && data.goalsFor is number &&
+             data.goalsAgainst is number && data.goalDifference is number;
+    }
+
+    function isValidPlayer(data) {
+      return data.id is string && data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.teamId is string && data.goalsCount is number;
+    }
+
+    function isValidMatch(data) {
+      return data.id is string && data.homeTeamId is string && data.awayTeamId is string &&
+             isValidDateString(data.date) &&
+             data.status in ['upcoming', 'pending', 'completed'];
+    }
+
+    function isValidSubmission(data) {
+      return data.matchId is string && data.refereeId is string &&
+             data.homeScore is number && data.awayScore is number &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             isValidDateString(data.timestamp) &&
+             data.scorers is list;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    (request.resource.data.role == 'referee' || isAdmin());
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    match /teams/{teamId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /players/{playerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /submissions/{submissionId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.refereeId == request.auth.uid);
+      allow create: if (isReferee() || isAdmin()) && isValidSubmission(request.resource.data) && request.resource.data.refereeId == request.auth.uid;
+      allow update: if isAdmin() && isValidSubmission(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System users (Admins and Referees)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "referee"] }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Soccer teams in the league",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "points": { "type": "number" },
+        "played": { "type": "number" },
+        "won": { "type": "number" },
+        "drawn": { "type": "number" },
+        "lost": { "type": "number" },
+        "goalsFor": { "type": "number" },
+        "goalsAgainst": { "type": "number" },
+        "goalDifference": { "type": "number" }
+      },
+      "required": ["id", "name"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Players belonging to teams",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "teamId": { "type": "string" },
+        "goalsCount": { "type": "number" }
+      },
+      "required": ["id", "name", "teamId"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Scheduled matches between teams",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "homeTeamId": { "type": "string" },
+        "awayTeamId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["upcoming", "pending", "completed"] },
+        "homeScore": { "type": "number" },
+        "awayScore": { "type": "number" },
+        "refereeId": { "type": "string" }
+      },
+      "required": ["id", "homeTeamId", "awayTeamId", "date", "status"]
+    },
+    "MatchSubmission": {
+      "title": "MatchSubmission",
+      "description": "Match results submitted by referees for approval",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string" },
+        "refereeId": { "type": "string" },
+        "homeScore": { "type": "number" },
+        "awayScore": { "type": "number" },
+        "scorers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "playerId": { "type": "string" },
+              "goals": { "type": "number" }
+            }
+          }
+        },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "refereeId", "homeScore", "awayScore", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/teams/{teamId}": { "schema": "Team", "description": "Teams data" },
+    "/players/{playerId}": { "schema": "Player", "description": "Players data" },
+    "/matches/{matchId}": { "schema": "Match", "description": "Matches schedule" },
+    "/submissions/{submissionId}": { "schema": "MatchSubmission", "description": "Match result submissions" }
+  }
+}
