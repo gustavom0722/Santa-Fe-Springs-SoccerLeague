@@ -82,6 +82,17 @@
         "timestamp": { "type": "string", "format": "date-time" }
       },
       "required": ["matchId", "refereeId", "homeScore", "awayScore", "status"]
+    },
+    "Field": {
+      "title": "Field",
+      "description": "Soccer field locations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" }
+      },
+      "required": ["id", "name"]
     }
   },
   "firestore": {
@@ -89,6 +100,19 @@
     "/teams/{teamId}": { "schema": "Team", "description": "Teams data" },
     "/players/{playerId}": { "schema": "Player", "description": "Players data" },
     "/matches/{matchId}": { "schema": "Match", "description": "Matches schedule" },
-    "/submissions/{submissionId}": { "schema": "MatchSubmission", "description": "Match result submissions" }
+    "/submissions/{submissionId}": { "schema": "MatchSubmission", "description": "Match result submissions" },
+    "/fields/{fieldId}": { "schema": "Field", "description": "League fields and locations" },
+    "/draft_matches/{matchId}": { "schema": "Match", "description": "Draft matches pending approval" },
+    "/draft_byes/{byeId}": { 
+      "schema": {
+        "type": "object",
+        "properties": {
+          "round": { "type": "number" },
+          "teamId": { "type": "string" },
+          "divisionId": { "type": "string" }
+        }
+      }, 
+      "description": "Draft of teams resting per round" 
+    }
   }
 }

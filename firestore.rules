@@ -68,21 +68,28 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-        (request.auth.token.email == "gusmata722@gmail.com" && request.auth.token.email_verified == true)
+        (request.auth.token.email == "gusmata722@gmail.com" && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
       );
     }
 
     function isReferee() {
-      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'referee';
+      return isAuthenticated() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'referee';
     }
+
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
 
     function isValidEmail(email) {
       return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
     function isValidDateString(dateStr) {
-      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+      return dateStr is string && dateStr.size() > 0;
     }
 
     function hasOnlyAllowedFields(fields) {
@@ -113,9 +120,21 @@ service cloud.firestore {
     }
 
     function isValidMatch(data) {
-      return data.id is string && data.homeTeamId is string && data.awayTeamId is string &&
+      return data.homeTeamId is string && data.awayTeamId is string &&
              isValidDateString(data.date) &&
-             data.status in ['upcoming', 'pending', 'completed'];
+             data.status in ['upcoming', 'pending', 'completed'] &&
+             (!('divisionId' in data) || data.divisionId is string) &&
+             (!('id' in data) || data.id is string) &&
+             (!('refereeId' in data) || data.refereeId == null || data.refereeId is string) &&
+             (!('homeScore' in data) || data.homeScore == null || data.homeScore is number) &&
+             (!('awayScore' in data) || data.awayScore == null || data.awayScore is number) &&
+             (!('location' in data) || data.location == null || data.location is string) &&
+             (!('fieldId' in data) || data.fieldId == null || data.fieldId is string) &&
+             (!('note' in data) || data.note == null || data.note is string) &&
+             (!('scorersSummary' in data) || data.scorersSummary == null || data.scorersSummary is string) &&
+             (!('round' in data) || data.round is number) &&
+             (!('homeTeamNameOverride' in data) || data.homeTeamNameOverride is string) &&
+             (!('awayTeamNameOverride' in data) || data.awayTeamNameOverride is string);
     }
 
     function isValidSubmission(data) {
@@ -123,18 +142,32 @@ service cloud.firestore {
              data.homeScore is number && data.awayScore is number &&
              data.status in ['pending', 'approved', 'rejected'] &&
              isValidDateString(data.timestamp) &&
-             data.scorers is list;
+             data.scorers is list &&
+             (!('cards' in data) || data.cards is list) &&
+             (!('comments' in data) || data.comments is string) &&
+             (!('homePenaltyScore' in data) || data.homePenaltyScore == null || data.homePenaltyScore is number) &&
+             (!('awayPenaltyScore' in data) || data.awayPenaltyScore == null || data.awayPenaltyScore is number);
+    }
+
+    function isValidField(data) {
+      return (!('id' in data) || (data.id is string && isValidId(data.id))) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             (!('address' in data) || data.address is string);
     }
 
     // ===============================================================
     // Rules
     // ===============================================================
 
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
-                    (request.resource.data.role == 'referee' || isAdmin());
-      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow create: if (isAdmin() || (isOwner(userId) && incoming().role == 'referee')) && isValidUser(incoming());
+      allow update: if (isAdmin() || (isOwner(userId) && incoming().role == existing().role)) && isValidUser(incoming());
+      allow delete: if isAdmin();
     }
 
     match /teams/{teamId} {
@@ -149,14 +182,36 @@ service cloud.firestore {
 
     match /matches/{matchId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isAdmin() && isValidMatch(incoming());
+      allow update: if (isAdmin() && isValidMatch(incoming())) || (
+        isReferee() && 
+        (existing().refereeId == request.auth.uid || existing().refereeId == request.auth.token.email) &&
+        isValidMatch(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+      );
+      allow delete: if isAdmin();
     }
 
     match /submissions/{submissionId} {
-      allow read: if isAdmin() || (isAuthenticated() && resource.data.refereeId == request.auth.uid);
-      allow create: if (isReferee() || isAdmin()) && isValidSubmission(request.resource.data) && request.resource.data.refereeId == request.auth.uid;
-      allow update: if isAdmin() && isValidSubmission(request.resource.data);
+      allow read: if isAdmin() || (isAuthenticated() && existing().refereeId == request.auth.uid);
+      allow create: if (isReferee() || isAdmin()) && isValidSubmission(incoming()) && incoming().refereeId == request.auth.uid;
+      allow update: if isAdmin() && isValidSubmission(incoming());
       allow delete: if isAdmin();
+    }
+
+    match /fields/{fieldId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidField(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /draft_matches/{matchId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /draft_byes/{byeId} {
+      allow read, write: if isAdmin();
     }
   }
 }

@@ -1,6 +1,6 @@
 {
-  "name": "Veteranos League Platform",
-  "description": "A comprehensive league management system for soccer veterans. Features a public website for fans and a dedicated admin/referee app for match reporting and results management.",
+  "name": "Soccer League",
+  "description": "The official platform for local soccer leagues. Featuring live standings, match schedules, results, and player statistics for the community.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

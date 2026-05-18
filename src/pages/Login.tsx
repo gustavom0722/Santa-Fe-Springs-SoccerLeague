@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -24,20 +24,68 @@ export default function Login() {
       const user = result.user;
 
       // Check if user profile exists
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      let userDoc = await getDoc(doc(db, 'users', user.uid));
+      let role = 'referee';
+      
       if (!userDoc.exists()) {
-        // Create default profile (referee by default, unless it's the bootstrap admin)
-        const role = user.email === 'gusmata722@gmail.com' ? 'admin' : 'referee';
-        await setDoc(doc(db, 'users', user.uid), {
-          uid: user.uid,
-          email: user.email,
-          name: user.displayName || 'Anonymous',
-          role: role
-        });
-        toast.success(`Account created as ${role}`);
+        // Look for pre-created profile by email
+        if (user.email) {
+          const q = query(collection(db, 'users'), where('email', '==', user.email));
+          const querySnapshot = await getDocs(q);
+          
+          if (!querySnapshot.empty) {
+            const preDoc = querySnapshot.docs[0];
+            const preData = preDoc.data();
+            role = preData.role;
+            
+            // Migrate to UID-based doc
+            try {
+              await setDoc(doc(db, 'users', user.uid), {
+                ...preData,
+                uid: user.uid,
+                name: user.displayName || preData.name || 'Anonymous' // Prefer Google name if available
+              });
+              
+              // Delete old doc if it wasn't the UID
+              if (preDoc.id !== user.uid) {
+                // Try to delete but don't block login if it fails
+                deleteDoc(preDoc.ref).catch(err => {
+                  console.error('Failed to delete old pre-profile doc:', err);
+                });
+              }
+              toast.success('Account linked successfully');
+            } catch (err: any) {
+              console.error('Migration error:', err);
+              toast.error('Error linking account: ' + err.message);
+              // Fallback: Use default creation logic below if migration failed
+              return; // Stop here if we had a hard error to prevent double logic
+            }
+          } else {
+            // Create default profile
+            role = user.email === 'gusmata722@gmail.com' ? 'admin' : 'referee';
+            await setDoc(doc(db, 'users', user.uid), {
+              uid: user.uid,
+              email: user.email,
+              name: user.displayName || 'Anonymous',
+              role: role
+            });
+            toast.success(`Account created as ${role}`);
+          }
+        } else {
+          // No email from provider, just create default
+          await setDoc(doc(db, 'users', user.uid), {
+            uid: user.uid,
+            email: 'no-email',
+            name: user.displayName || 'Anonymous',
+            role: 'referee'
+          });
+          toast.success('Account created (no email provided)');
+        }
+      } else {
+        role = userDoc.data()?.role || 'referee';
       }
       
-      navigate('/');
+      navigate(role === 'admin' ? '/admin' : '/referee');
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -49,8 +97,10 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      navigate('/');
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      const userDoc = await getDoc(doc(db, 'users', result.user.uid));
+      const role = userDoc.exists() ? userDoc.data().role : 'referee';
+      navigate(role === 'admin' ? '/admin' : '/referee');
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -59,69 +109,71 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4 bg-slate-50">
-      <Card className="w-full max-w-md rounded-[24px] border-none shadow-[0_8px_24px_rgba(15,23,42,0.08)] bg-white overflow-hidden">
-        <CardHeader className="space-y-2 text-center bg-slate-50 border-b border-slate-100 pb-8 pt-8">
+    <div className="min-h-screen flex items-center justify-center p-6 bg-alabaster-grey font-outfit">
+      <Card className="w-full max-w-md rounded-[2.5rem] border-prussian-blue/5 shadow-2xl bg-white overflow-hidden">
+        <CardHeader className="space-y-4 text-center bg-prussian-blue/5 border-b border-prussian-blue/5 pb-12 pt-12">
           <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary-blue/5 rounded-full">
-              <Trophy className="w-8 h-8 text-accent-blue" />
+            <div className="p-4 bg-white rounded-3xl shadow-sm border border-prussian-blue/10 transform -rotate-6">
+              <Trophy className="w-10 h-10 text-prussian-blue" />
             </div>
           </div>
-          <CardTitle className="text-3xl font-serif italic font-bold text-primary-blue">Veteranos League</CardTitle>
-          <CardDescription className="text-grayish font-sans">
-            Sign in to access the admin control center
-          </CardDescription>
+          <div className="space-y-1">
+            <CardTitle className="text-4xl font-bebas text-ink-black tracking-wide uppercase">Soccer League</CardTitle>
+            <CardDescription className="text-prussian-blue font-black text-[10px] uppercase tracking-[0.4em]">
+              Centro de Control Oficial
+            </CardDescription>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-6 pt-8">
-          <form onSubmit={handleEmailLogin} className="space-y-4">
+        <CardContent className="space-y-8 pt-10 px-10">
+          <form onSubmit={handleEmailLogin} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-primary-blue font-bold text-xs uppercase tracking-wider">Email</Label>
+              <Label htmlFor="email" className="text-ink-black/40 font-black text-[10px] uppercase tracking-widest ml-1">Email</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="name@example.com"
+                placeholder="ejemplo@ucsl.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="rounded-xl border-slate-200 focus:ring-accent-blue focus:border-accent-blue"
+                className="rounded-2xl border-prussian-blue/10 focus:ring-prussian-blue focus:border-prussian-blue h-12 bg-alabaster-grey/20"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-primary-blue font-bold text-xs uppercase tracking-wider">Password</Label>
+              <Label htmlFor="password" className="text-ink-black/40 font-black text-[10px] uppercase tracking-widest ml-1">Contraseña</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="rounded-xl border-slate-200 focus:ring-accent-blue focus:border-accent-blue"
+                className="rounded-2xl border-prussian-blue/10 focus:ring-prussian-blue focus:border-prussian-blue h-12 bg-alabaster-grey/20"
                 required
               />
             </div>
             <Button 
               type="submit"
-              className="w-full rounded-xl bg-primary-blue hover:bg-primary-blue/90 text-white font-bold h-11 transition-all" 
+              className="w-full rounded-2xl bg-prussian-blue hover:bg-ink-black text-white font-bebas text-2xl h-14 transition-all shadow-lg hover:shadow-prussian-blue/20" 
               disabled={loading}
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? 'Iniciando...' : 'Entrar'}
             </Button>
           </form>
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-slate-100" />
+              <span className="w-full border-t border-prussian-blue/10" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 text-grayish font-bold">Or continue with</span>
+            <div className="relative flex justify-center text-[10px] uppercase">
+              <span className="bg-white px-4 text-ink-black/20 font-black tracking-widest">O continúa con</span>
             </div>
           </div>
 
           <Button 
             variant="outline" 
-            className="w-full rounded-xl border-slate-200 text-primary-blue font-bold h-11 hover:bg-slate-50 transition-all" 
+            className="w-full rounded-2xl border-prussian-blue/10 text-ink-black font-bebas text-xl h-14 hover:bg-prussian-blue/5 transition-all flex items-center justify-center gap-3" 
             onClick={handleGoogleLogin}
             disabled={loading}
           >
-            <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+            <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                 fill="#4285F4"
@@ -139,12 +191,12 @@ export default function Login() {
                 fill="#EA4335"
               />
             </svg>
-            Google
+            Google OAuth
           </Button>
         </CardContent>
-        <CardFooter className="flex justify-center border-t border-slate-50 bg-slate-50/50 py-4">
-          <p className="text-xs text-grayish font-medium">
-            Secure access for authorized personnel only
+        <CardFooter className="flex justify-center border-t border-prussian-blue/5 bg-prussian-blue/5 py-6">
+          <p className="text-[10px] text-ink-black/30 font-black uppercase tracking-widest">
+            Acceso restringido para personal autorizado
           </p>
         </CardFooter>
       </Card>

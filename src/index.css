@@ -1,26 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;700;800;900&family=Poppins:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Outfit:wght@400;700;900&family=Bebas+Neue&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Georgia", serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-inter: "Inter", sans-serif;
+  --font-montserrat: "Montserrat", sans-serif;
+  --font-poppins: "Poppins", sans-serif;
+  --font-outfit: "Outfit", sans-serif;
+  --font-bebas: "Bebas Neue", sans-serif;
+  --font-outfit: "Outfit", sans-serif;
   
-  --color-background: #ffffff;
-  --color-primary-blue: #0A2351;
-  --color-accent-blue: #C8102E; /* United clubs red */
-  --color-light-blue: #F1F5F9;
-  --color-grayish: #64748B;
-  --color-surface: #ffffff;
-  --color-success-green: #10b981;
-  --color-danger-red: #ef4444;
+  --color-ink-black: #0d1b2a;
+  --color-prussian-blue: #1b263b;
+  --color-dusk-blue: #415a77;
+  --color-dusty-denim: #778da9;
+  --color-alabaster-grey: #e0e1dd;
+  
+  --color-primary-blue: var(--color-prussian-blue);
+  --color-accent-blue: var(--color-dusk-blue);
 }
 
 @layer base {
   body {
-    @apply bg-background text-primary-blue font-sans;
-  }
-  
-  h1, h2, h3, .font-serif {
-    @apply font-serif;
+    @apply font-outfit bg-alabaster-grey text-ink-black antialiased;
   }
 }
 
@@ -96,10 +97,10 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --background: oklch(0.92 0.01 255); /* Matches Alabaster Grey #e0e1dd approximately */
+    --foreground: oklch(0.18 0.04 255); /* Matches Ink Black */
+    --card: oklch(0.92 0.01 255);
+    --card-foreground: oklch(0.18 0.04 255);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
     --primary: oklch(0.205 0 0);

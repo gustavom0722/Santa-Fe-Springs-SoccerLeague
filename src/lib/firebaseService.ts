@@ -44,30 +44,37 @@ interface FirestoreErrorInfo {
 }
 
 function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  let errorMessage = error instanceof Error ? error.message : String(error);
+  
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: errorMessage,
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
+      emailVerified: auth.currentUser?.emailVerified || false,
+      isAnonymous: auth.currentUser?.isAnonymous || false,
       tenantId: auth.currentUser?.tenantId,
-      providerInfo: auth.currentUser?.providerData.map(provider => ({
+      providerInfo: auth.currentUser?.providerData?.map(provider => ({
         providerId: provider.providerId,
-        displayName: provider.displayName,
-        email: provider.email,
-        photoUrl: provider.photoURL
+        displayName: provider.displayName || null,
+        email: provider.email || null,
+        photoUrl: provider.photoURL || null
       })) || []
     },
     operationType,
     path
   }
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  
+  const jsonError = JSON.stringify(errInfo);
+  console.error('Firestore Error Detailed: ', jsonError);
+  throw new Error(jsonError);
 }
 
 export const firebaseService = {
   async getDocument(path: string, id: string) {
+    if (!id || id === 'undefined') {
+      throw new Error(`Valid Document ID is required for getDocument on ${path}. Received: ${id}`);
+    }
     try {
       const docRef = doc(db, path, id);
       const docSnap = await getDoc(docRef);
@@ -100,6 +107,9 @@ export const firebaseService = {
   },
 
   async createDocument(path: string, id: string, data: any) {
+    if (!id || id === 'undefined') {
+      throw new Error(`Valid Document ID is required for createDocument on ${path}. Received: ${id}`);
+    }
     try {
       await setDoc(doc(db, path, id), data);
     } catch (error) {
@@ -117,6 +127,9 @@ export const firebaseService = {
   },
 
   async updateDocument(path: string, id: string, data: any) {
+    if (!id || id === 'undefined') {
+      throw new Error(`Valid Document ID is required for updateDocument on ${path}. Received: ${id}`);
+    }
     try {
       await updateDoc(doc(db, path, id), data);
     } catch (error) {
@@ -125,6 +138,9 @@ export const firebaseService = {
   },
 
   async deleteDocument(path: string, id: string) {
+    if (!id || id === 'undefined') {
+      throw new Error(`Valid Document ID is required for deleteDocument on ${path}. Received: ${id}`);
+    }
     try {
       await deleteDoc(doc(db, path, id));
     } catch (error) {
