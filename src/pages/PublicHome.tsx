@@ -74,9 +74,9 @@ export default function PublicHome() {
         <motion.div 
           animate={{ scale: [1, 1.1, 1], opacity: [1, 0.5, 1] }}
           transition={{ repeat: Infinity, duration: 1.5 }}
-          className="font-bebas text-4xl tracking-widest text-prussian-blue"
+          className="font-bebas text-3xl md:text-5xl tracking-widest text-prussian-blue text-center px-6"
         >
-          SOCCER LEAGUE
+          UNITED CLUBS SOCCER LEAGUE
         </motion.div>
       </div>
     );
@@ -113,7 +113,7 @@ export default function PublicHome() {
               transition={{ delay: 0.2, duration: 0.8 }}
               className="font-bebas text-lg md:text-xl text-prussian-blue tracking-[0.4em] mb-4 uppercase"
             >
-              Soccer League
+              EL FÚTBOL ES VIDA
             </motion.h2>
 
             <h1 className="font-bebas text-5xl md:text-[6.5rem] md:leading-[0.9] leading-[1] tracking-tighter uppercase mb-6 text-ink-black flex flex-col items-center">
@@ -122,19 +122,9 @@ export default function PublicHome() {
                   initial={{ y: "110%" }}
                   animate={{ y: 0 }}
                   transition={{ delay: 0.4, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                  className="block"
+                  className="block whitespace-nowrap"
                 >
-                  EL FÚTBOL
-                </motion.span>
-              </div>
-              <div className="overflow-hidden h-fit inline-block">
-                <motion.span
-                  initial={{ y: "110%" }}
-                  animate={{ y: 0 }}
-                  transition={{ delay: 0.6, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                  className="block text-transparent bg-clip-text bg-gradient-to-r from-prussian-blue to-dusty-denim"
-                >
-                  ES VIDA
+                  United Clubs Soccer League
                 </motion.span>
               </div>
             </h1>

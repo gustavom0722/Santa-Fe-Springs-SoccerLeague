@@ -118,7 +118,7 @@ export default function Login() {
             </div>
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-4xl font-bebas text-ink-black tracking-wide uppercase">Soccer League</CardTitle>
+            <CardTitle className="text-4xl font-bebas text-ink-black tracking-wide uppercase">United Clubs Soccer League</CardTitle>
             <CardDescription className="text-prussian-blue font-black text-[10px] uppercase tracking-[0.4em]">
               Centro de Control Oficial
             </CardDescription>

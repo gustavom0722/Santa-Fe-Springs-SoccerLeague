@@ -48,7 +48,7 @@ export default function App() {
     return (
       <div className="flex items-center justify-center min-h-screen bg-white text-prussian-blue font-bold">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-prussian-blue mr-3"></div>
-        Cargando Soccer League...
+        Cargando United Clubs Soccer League...
       </div>
     );
   }

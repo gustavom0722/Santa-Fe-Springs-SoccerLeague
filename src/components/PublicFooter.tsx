@@ -10,7 +10,7 @@ export default function PublicFooter() {
         <div className="flex flex-col items-center gap-10">
           {/* Logo/Brand */}
           <div className="text-center group cursor-default">
-            <h3 className="font-bebas text-3xl md:text-4xl text-ink-black tracking-widest mb-2 transition-colors group-hover:text-prussian-blue"><span className="text-prussian-blue">SOCCER LEAGUE</span></h3>
+            <h3 className="font-bebas text-3xl md:text-4xl text-ink-black tracking-widest mb-2 transition-colors group-hover:text-prussian-blue"><span className="text-prussian-blue">UNITED CLUBS SOCCER LEAGUE</span></h3>
             <p className="text-ink-black/20 font-black uppercase tracking-[0.4em] text-[10px] md:text-xs">Santa Ana, California</p>
           </div>
 
@@ -37,7 +37,7 @@ export default function PublicFooter() {
           
           <div className="flex flex-col md:flex-row items-center justify-between w-full gap-4 text-ink-black/40">
              <p className="font-black uppercase tracking-widest text-[9px] md:text-[10px] text-center md:text-left">
-               © {new Date().getFullYear()} Soccer League. All Rights Reserved.
+               © {new Date().getFullYear()} United Clubs Soccer League. All Rights Reserved.
              </p>
              <div className="flex items-center gap-6 font-black uppercase tracking-widest text-[9px] md:text-[10px]">
                 <span className="hover:text-prussian-blue transition-colors cursor-pointer">Privacy Policy</span>

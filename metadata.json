@@ -1,6 +1,6 @@
 {
-  "name": "Soccer League",
-  "description": "The official platform for local soccer leagues. Featuring live standings, match schedules, results, and player statistics for the community.",
+  "name": "United Clubs Soccer League",
+  "description": "United Clubs Soccer League. The official platform for local soccer leagues. Featuring live standings, match schedules, results, and player statistics for the community.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

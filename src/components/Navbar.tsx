@@ -36,10 +36,7 @@ export default function Navbar({ user }: NavbarProps) {
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="flex flex-col">
-              <span className="font-bebas text-2xl leading-tight tracking-tight text-ink-black uppercase group-hover:text-prussian-blue transition-colors">Soccer League</span>
-              <span className="text-prussian-blue text-[10px] font-black uppercase tracking-[0.3em] leading-none">Santa Ana, CA</span>
-            </div>
+            <span className="font-bebas text-2xl md:text-3xl leading-tight tracking-tight text-ink-black uppercase group-hover:text-prussian-blue transition-colors whitespace-nowrap">United Clubs Soccer League</span>
           </Link>
 
           {/* Desktop Nav */}
